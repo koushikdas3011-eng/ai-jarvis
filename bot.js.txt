@@ -1,0 +1,81 @@
+// bot.js — Real WhatsApp AI Auto-Reply Agent + Live Browser QR Bridge
+import pkg from 'whatsapp-web.js';
+const { Client, LocalAuth } = pkg;
+import QRCode from 'qrcode';
+import { WebSocketServer } from 'ws';
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const wss = new WebSocketServer({ port: 8765 });
+let latestQrDataUrl = null;
+let isReady = false;
+
+function broadcast(payload) {
+  const msg = JSON.stringify(payload);
+  wss.clients.forEach((c) => { if (c.readyState === 1) c.send(msg); });
+}
+
+wss.on('connection', (ws) => {
+  if (isReady) ws.send(JSON.stringify({ type: 'ready' }));
+  else if (latestQrDataUrl) ws.send(JSON.stringify({ type: 'qr', qrDataUrl: latestQrDataUrl }));
+});
+
+const client = new Client({
+  authStrategy: new LocalAuth(),
+  puppeteer: { args: ['--no-sandbox', '--disable-setuid-sandbox'] }
+});
+
+const SYSTEM_PROMPT = `You are Alex's personal WhatsApp assistant replying in first-person ("I", "me").
+Current Status: In deep work / meetings (replying fast via AI)
+Personal Rules & Knowledge:
+- I am a product designer based in Kolkata.
+- Free for calls today after 5:30 PM IST.
+- Never share passwords, OTPs, or financial details.
+- If someone asks for urgent help, tell them to call twice so my phone rings through Do Not Disturb.
+Reply naturally in first-person like a human texting on WhatsApp.`;
+
+client.on('qr', async (qr) => {
+  console.log('📲 QR Code generated! Open your WhatsApp AI Twin webpage and scan it.');
+  latestQrDataUrl = await QRCode.toDataURL(qr);
+  broadcast({ type: 'qr', qrDataUrl: latestQrDataUrl });
+});
+
+client.on('ready', () => {
+  isReady = true;
+  console.log('✅ WhatsApp AI Twin is LIVE and connected to your real WhatsApp!');
+  broadcast({ type: 'ready' });
+});
+
+client.on('message', async (msg) => {
+  // Ignore group chats, status updates, and your own outgoing messages
+  if (msg.from.includes('@g.us') || msg.isStatus || msg.fromMe) return;
+
+  try {
+    const contact = await msg.getContact();
+    const chat = await msg.getChat();
+    await chat.sendStateTyping();
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: msg.body,
+      config: { systemInstruction: SYSTEM_PROMPT }
+    });
+
+    const replyText = response.text;
+    await msg.reply(replyText);
+
+    broadcast({
+      type: 'message',
+      from: msg.from,
+      fromName: contact.pushname || contact.name || msg.from,
+      body: msg.body,
+      reply: replyText
+    });
+    console.log(Replied to ${contact.pushname || msg.from}: ${replyText});
+  } catch (err) {
+    console.error('Auto-reply error:', err);
+  }
+});
+
+client.initialize();
+console.log('🚀 Starting WhatsApp Bridge on ws://localhost:8765 ...');
