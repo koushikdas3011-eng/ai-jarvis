@@ -28,7 +28,7 @@ wss.on('connection', (ws) => {
 
 const client = new Client({
   authStrategy: new LocalAuth(),
-  puppeteer: {executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', args: ['--no-sandbox', '--disable-setuid-sandbox'] }
+  puppeteer: {executablePath: process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', args: ['--no-sandbox', '--disable-setuid-sandbox'] }
 });
 
 const SYSTEM_PROMPT = `You are  J.A.R.V.I.S, Koushik's personal AI Assistant, replying on WhatsApp on his behalf. 
