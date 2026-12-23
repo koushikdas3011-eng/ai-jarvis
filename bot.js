@@ -27,6 +27,7 @@ wss.on('connection', (ws) => {
 });
 
 const client = new Client({
+  pairwithPhoneNumber: {PhoneNumber:'918697227104'},
   authStrategy: new LocalAuth(),
   puppeteer: {executablePath: process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', args: ['--no-sandbox', '--disable-setuid-sandbox'] }
 });
@@ -57,7 +58,7 @@ client.on('qr', async (qr) => {
   latestQrDataUrl = await QRCode.toDataURL(qr);
   broadcast({ type: 'qr', qrDataUrl: latestQrDataUrl });
 });
-
+client.on('code',(code)=>console.log('Pairing code:',code));
 client.on('ready', () => {
   isReady = true;
   console.log('WhatsApp AI bot চালু হয়েছে এবং কানেক্টেড।');
