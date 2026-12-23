@@ -27,7 +27,7 @@ wss.on('connection', (ws) => {
 });
 
 const client = new Client({
-  pairWithPhoneNumber: {PhoneNumber:'918697227104'},
+  pairWithPhoneNumber: {phoneNumber:'918697227104'},
   authStrategy: new LocalAuth(),
   puppeteer: {executablePath: process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', args: ['--no-sandbox', '--disable-setuid-sandbox'] }
 });
