@@ -53,7 +53,7 @@ const ALLOWED = [];
 
 client.on('qr', async (qr) => {
   console.log('QR Code তৈরি হয়েছে। স্ক্যান করুন:');
-  qrcodeTerminal.generate(qr, { small: true });
+  qrcodeTerminal.generate(qr, { small: false });
   latestQrDataUrl = await QRCode.toDataURL(qr);
   broadcast({ type: 'qr', qrDataUrl: latestQrDataUrl });
 });
